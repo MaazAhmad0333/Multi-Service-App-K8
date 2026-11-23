@@ -10,7 +10,7 @@ RUN mvn clean package -DskipTests
 
 # Build a small Java runtime containing only modules this service needs.
 RUN jlink \
-    --add-modules java.base,java.instrument,java.logging,java.management,java.naming,java.sql,java.security.jgss,jdk.crypto.ec,jdk.unsupported \
+    --add-modules java.base,java.desktop,java.instrument,java.logging,java.management,java.naming,java.net.http,java.sql,java.security.jgss,jdk.crypto.ec,jdk.unsupported \
     --strip-debug \
     --no-man-pages \
     --no-header-files \
@@ -32,7 +32,7 @@ ENV PORT=8082
 
 USER app
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+HEALTHCHECK --interval=10s --timeout=5s --start-period=10s --retries=3 \
   CMD ["/opt/jre/bin/java", "-cp", "app.jar", "com.shoplite.orders.HealthCheck"]
 
 ENTRYPOINT ["/opt/jre/bin/java", "-jar", "app.jar"]
