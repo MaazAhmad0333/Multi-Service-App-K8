@@ -1,5 +1,4 @@
-
-FROM golang:1.26.8-alpine3.22 AS builder
+FROM golang:1.26-alpine AS builder
 
 WORKDIR /app
 
@@ -20,8 +19,6 @@ WORKDIR /app
 COPY --from=builder /app/inventory-service .
 
 ENV PORT=8081
-
-EXPOSE 8081
 
 USER app
 

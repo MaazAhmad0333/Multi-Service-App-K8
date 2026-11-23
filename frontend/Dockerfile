@@ -1,19 +1,20 @@
+# Stage 1: Build frontend
+FROM node:22-alpine AS builder
 
-FROM nginx:1.28.0-alpine
+WORKDIR /app
+
+COPY package*.json ./
+RUN npm ci
+
+COPY . .
+RUN npm run build
+
+# Stage 2: Nginx
+FROM nginx:1.28-alpine
 
 COPY nginx.conf /etc/nginx/templates/default.conf.template
 
 COPY --from=builder /app/dist /usr/share/nginx/html
-
-RUN mkdir -p /tmp/nginx/client_temp /tmp/nginx/proxy_temp \
-    /tmp/nginx/fastcgi_temp /tmp/nginx/uwsgi_temp \
-    /tmp/nginx/scgi_temp \
-    && chown -R nginx:nginx /tmp/nginx \
-    && chown -R nginx:nginx /usr/share/nginx/html \
-    && sed -i 's|pid /var/run/nginx.pid;|pid /tmp/nginx.pid;|' /etc/nginx/nginx.conf \
-    && sed -i 's|/var/cache/nginx/client_temp|/tmp/nginx/client_temp;|' /etc/nginx/nginx.conf
-
-USER nginx
 
 EXPOSE 80
 
