@@ -26,13 +26,14 @@ RUN apk add --no-cache libstdc++ \
 WORKDIR /app
 
 COPY --from=builder /opt/jre /opt/jre
-COPY --from=builder /app/target/order-service.jar app.jar
+COPY --from=builder /app/target/order-service.jar /app/app.jar
+COPY --from=builder /app/target/classes/ /app/healthcheck/
 
 ENV PORT=8082
 
 USER app
 
 HEALTHCHECK --interval=10s --timeout=5s --start-period=10s --retries=3 \
-  CMD ["/opt/jre/bin/java", "-cp", "app.jar", "com.shoplite.orders.HealthCheck"]
+  CMD ["/opt/jre/bin/java", "-cp", "/app/healthcheck", "com.shoplite.orders.HealthCheck"]
 
 ENTRYPOINT ["/opt/jre/bin/java", "-jar", "app.jar"]
