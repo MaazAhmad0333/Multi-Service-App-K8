@@ -1,0 +1,115 @@
+name: Health & Isolation Check - Production Verification
+
+on:
+  schedule:
+    # Run every 6 hours
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      domain:
+        description: 'Domain or host to verify (leave empty to use repo variable APP_DOMAIN)'
+        required: false
+        type: string
+
+jobs:
+  health-check:
+    name: Verify Production Health & Network Isolation
+    runs-on: ubuntu-latest
+    env:
+      TARGET_DOMAIN: ${{ inputs.domain || vars.APP_DOMAIN }}
+    steps:
+      - name: Determine Target Domain
+        run: |
+          if [ -z "$TARGET_DOMAIN" ]; then
+            echo "::error::Target domain is missing. Please set repository variable APP_DOMAIN or pass domain input."
+            exit 1
+          fi
+          echo "Testing domain: ${TARGET_DOMAIN}"
+
+      - name: Check 1 - Frontend UI Accessibility (Test #1)
+        run: |
+          echo "Checking Frontend UI at http://${TARGET_DOMAIN}/..."
+          HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" --connect-timeout 5 "http://${TARGET_DOMAIN}/" || echo "000")
+          echo "Frontend returned HTTP: $HTTP_CODE"
+          if [ "$HTTP_CODE" -ne 200 ]; then
+            echo "::error::Frontend UI is unreachable or returned status $HTTP_CODE (expected 200)"
+            exit 1
+          fi
+          echo "Frontend UI check PASSED"
+
+      - name: Check 2 - Microservice Health Endpoints
+        run: |
+          echo "Testing health endpoints for catalog, inventory, and orders..."
+          
+          # 1. Catalog Service Health Check
+          CATALOG_RESP=$(curl -s --connect-timeout 5 "http://${TARGET_DOMAIN}/api/catalog/health" || echo "")
+          echo "Catalog health response: $CATALOG_RESP"
+          if [[ "$CATALOG_RESP" != *"\"status\":\"ok\""* && "$CATALOG_RESP" != *"{\"status\":\"ok\"}"* ]]; then
+            echo "::error::Catalog health check failed! Received: $CATALOG_RESP"
+            exit 1
+          fi
+          echo "Catalog service is HEALTHY"
+
+          # 2. Inventory Service Health Check
+          INVENTORY_RESP=$(curl -s --connect-timeout 5 "http://${TARGET_DOMAIN}/api/inventory/health" || echo "")
+          echo "Inventory health response: $INVENTORY_RESP"
+          if [[ "$INVENTORY_RESP" != *"\"status\":\"ok\""* && "$INVENTORY_RESP" != *"{\"status\":\"ok\"}"* ]]; then
+            echo "::error::Inventory health check failed! Received: $INVENTORY_RESP"
+            exit 1
+          fi
+          echo "Inventory service is HEALTHY"
+
+          # 3. Order Service Health Check
+          ORDERS_RESP=$(curl -s --connect-timeout 5 "http://${TARGET_DOMAIN}/api/orders/health" || echo "")
+          echo "Orders health response: $ORDERS_RESP"
+          if [[ "$ORDERS_RESP" != *"\"status\":\"ok\""* && "$ORDERS_RESP" != *"{\"status\":\"ok\"}"* ]]; then
+            echo "::error::Orders health check failed! Received: $ORDERS_RESP"
+            exit 1
+          fi
+          echo "Orders service is HEALTHY"
+
+      - name: Check 3 - Catalog Products API (Test #2)
+        run: |
+          echo "Checking Catalog Products endpoint: http://${TARGET_DOMAIN}/api/catalog/products..."
+          PRODUCTS=$(curl -s --connect-timeout 5 "http://${TARGET_DOMAIN}/api/catalog/products" || echo "")
+          echo "Products API Response: $PRODUCTS"
+          if [[ "$PRODUCTS" != *"Keyboard"* || "$PRODUCTS" != *"Mouse"* ]]; then
+            echo "::error::Catalog products API did not return expected seed products! Response: $PRODUCTS"
+            exit 1
+          fi
+          echo "Catalog API data check PASSED"
+
+      - name: Check 4 - Security & Network Isolation Audit (Test #4)
+        run: |
+          echo "Verifying that internal backend ports (3000, 8081, 8082, 5432) are NOT exposed..."
+          VM_HOST="${{ secrets.VM_HOST }}"
+          if [ -z "$VM_HOST" ]; then
+            echo "VM_HOST secret not configured, skipping external port probe."
+            exit 0
+          fi
+
+          PORTS=(3000 8081 8082 5432)
+          for PORT in "${PORTS[@]}"; do
+            echo "Probing port $PORT on $VM_HOST..."
+            # Check with nc (timeout 2s)
+            if nc -z -w 2 "$VM_HOST" "$PORT" 2>/dev/null; then
+              echo "::error::SECURITY VIOLATION! Port $PORT on $VM_HOST is open to the internet! Only port 80 and 22 should be open."
+              exit 1
+            else
+              echo "Port $PORT is properly blocked/closed from external access."
+            fi
+          done
+          echo "Security & network isolation audit PASSED"
+
+      - name: Report Health Summary
+        if: always()
+        run: |
+          echo "## 📊 Production System Health Report" >> $GITHUB_STEP_SUMMARY
+          echo "| Check Item | Endpoint / Target | Expected | Result |" >> $GITHUB_STEP_SUMMARY
+          echo "|---|---|---|---|" >> $GITHUB_STEP_SUMMARY
+          echo "| Frontend Web UI | \`http://${{ env.TARGET_DOMAIN }}/\` | HTTP 200 | ${{ job.status == 'success' && '✅ PASS' || '❌ FAIL' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Catalog Health | \`/api/catalog/health\` | \`{\"status\":\"ok\"}\` | ${{ job.status == 'success' && '✅ PASS' || '❌ FAIL' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Inventory Health | \`/api/inventory/health\` | \`{\"status\":\"ok\"}\` | ${{ job.status == 'success' && '✅ PASS' || '❌ FAIL' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Orders Health | \`/api/orders/health\` | \`{\"status\":\"ok\"}\` | ${{ job.status == 'success' && '✅ PASS' || '❌ FAIL' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Catalog Products API | \`/api/catalog/products\` | JSON Product List | ${{ job.status == 'success' && '✅ PASS' || '❌ FAIL' }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Security / Port Isolation | Ports 3000, 8081, 8082, 5432 | Closed / Refused | ${{ job.status == 'success' && '✅ PASS' || '❌ FAIL' }} |" >> $GITHUB_STEP_SUMMARY

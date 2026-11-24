@@ -9,6 +9,7 @@ export MSYS_NO_PATHCONV=1
 
 TAG="${TAG:-1.0.0}"
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+SERVER_NAME_OVERRIDE="${SERVER_NAME:-}"
 
 cd "$ROOT"
 
@@ -22,7 +23,7 @@ set -a
 source <(tr -d '\r' < .env)
 set +a
 
-SERVER_NAME="${SERVER_NAME:-shoplite.test}"
+SERVER_NAME="${SERVER_NAME_OVERRIDE:-${SERVER_NAME:-shoplite.test}}"
 
 wait_healthy() {
   local name="$1"

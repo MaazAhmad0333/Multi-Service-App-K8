@@ -1,0 +1,125 @@
+name: CI - Lint, Build & Budget Check
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - 'feat/**'
+      - 'feature/**'
+      - 'dev'
+      - 'develop'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  hadolint:
+    name: Lint Dockerfiles (Hadolint)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Run Hadolint on Frontend Dockerfile
+        uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: frontend/Dockerfile
+          failure-threshold: error
+
+      - name: Run Hadolint on Catalog Service Dockerfile
+        uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: catalog-service/Dockerfile
+          failure-threshold: error
+
+      - name: Run Hadolint on Inventory Service Dockerfile
+        uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: inventory-service/Dockerfile
+          failure-threshold: error
+
+      - name: Run Hadolint on Order Service Dockerfile
+        uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: order-service/Dockerfile
+          failure-threshold: error
+
+  build-and-budget:
+    name: Build & Check Budget (${{ matrix.service }})
+    needs: [hadolint]
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: frontend
+            image_name: shop-frontend
+            context: ./frontend
+            dockerfile: ./frontend/Dockerfile
+            max_size_mb: 60
+          - service: catalog
+            image_name: shop-catalog
+            context: ./catalog-service
+            dockerfile: ./catalog-service/Dockerfile
+            max_size_mb: 200
+          - service: inventory
+            image_name: shop-inventory
+            context: ./inventory-service
+            dockerfile: ./inventory-service/Dockerfile
+            max_size_mb: 30
+          - service: orders
+            image_name: shop-orders
+            context: ./order-service
+            dockerfile: ./order-service/Dockerfile
+            max_size_mb: 300
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build Docker Image
+        uses: docker/build-push-action@v5
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          load: true
+          tags: ${{ matrix.image_name }}:test
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Enforce Image Size Budget
+        run: |
+          echo "=========================================="
+          echo "Checking image size for: ${{ matrix.image_name }}"
+          echo "Size budget limit: ${{ matrix.max_size_mb }} MB"
+          echo "=========================================="
+          
+          # Inspect image size in bytes
+          SIZE_BYTES=$(docker inspect -f '{{.Size}}' ${{ matrix.image_name }}:test)
+          SIZE_MB=$(( SIZE_BYTES / 1024 / 1024 ))
+          
+          echo "Actual image size: ${SIZE_MB} MB (${SIZE_BYTES} bytes)"
+          
+          if [ "$SIZE_MB" -gt "${{ matrix.max_size_mb }}" ]; then
+            echo "::error file=${{ matrix.dockerfile }}::Image '${{ matrix.image_name }}' exceeded budget! Actual: ${SIZE_MB} MB > Allowed: ${{ matrix.max_size_mb }} MB"
+            exit 1
+          else
+            echo "SUCCESS: Image '${{ matrix.image_name }}' (${SIZE_MB} MB) is within budget (${{ matrix.max_size_mb }} MB)."
+          fi
+
+      - name: Trivy Vulnerability Scan (Stretch Goal)
+        uses: aquasecurity/trivy-action@master
+        with:
+          image-ref: ${{ matrix.image_name }}:test
+          format: 'table'
+          exit-code: '0'
+          ignore-unfixed: true
+          vuln-type: 'os,library'
+          severity: 'CRITICAL,HIGH'

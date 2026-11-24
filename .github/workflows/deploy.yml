@@ -1,0 +1,166 @@
+name: CD - Build, Push to ECR & Deploy to VM
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  build-and-push:
+    name: Build & Push to ECR (${{ matrix.service }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: frontend
+            context: ./frontend
+            dockerfile: ./frontend/Dockerfile
+            repo_name: shoplite/frontend
+          - service: catalog
+            context: ./catalog-service
+            dockerfile: ./catalog-service/Dockerfile
+            repo_name: shoplite/catalog
+          - service: inventory
+            context: ./inventory-service
+            dockerfile: ./inventory-service/Dockerfile
+            repo_name: shoplite/inventory
+          - service: orders
+            context: ./order-service
+            dockerfile: ./order-service/Dockerfile
+            repo_name: shoplite/orders
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up QEMU (for linux/amd64)
+        uses: docker/setup-qemu-action@v3
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Configure AWS Credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || 'ap-south-1' }}
+          audience: sts.amazonaws.com
+
+      - name: Log in to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Compute Commit Tags
+        id: vars
+        run: |
+          SHORT_SHA=$(echo "${{ github.sha }}" | cut -c1-7)
+          echo "short_sha=${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+          echo "Building and pushing for SHA: ${{ github.sha }} (short: ${SHORT_SHA})"
+
+      - name: Build and Push Docker Image to ECR
+        uses: docker/build-push-action@v5
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          platforms: linux/amd64
+          push: true
+          tags: |
+            ${{ steps.login-ecr.outputs.registry }}/${{ matrix.repo_name }}:${{ github.sha }}
+            ${{ steps.login-ecr.outputs.registry }}/${{ matrix.repo_name }}:${{ steps.vars.outputs.short_sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    name: Deploy to EC2 Production VM
+    needs: [build-and-push]
+    runs-on: ubuntu-latest
+    environment: production
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up SSH Private Key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.VM_SSH_KEY }}" > ~/.ssh/id_rsa
+          chmod 600 ~/.ssh/id_rsa
+          ssh-keyscan -H -p 22 "${{ secrets.VM_HOST }}" >> ~/.ssh/known_hosts 2>/dev/null || true
+
+      - name: Copy Deployment Scripts and DB Init to VM
+        run: |
+          echo "Copying deployment files to VM (${{ secrets.VM_HOST }})..."
+          scp -i ~/.ssh/id_rsa -o StrictHostKeyChecking=no scripts/deploy.sh "${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}:/tmp/deploy.sh"
+          scp -i ~/.ssh/id_rsa -o StrictHostKeyChecking=no scripts/up.sh "${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}:/tmp/up.sh"
+          scp -i ~/.ssh/id_rsa -o StrictHostKeyChecking=no db/init.sql "${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}:/tmp/init.sql"
+          
+          ssh -i ~/.ssh/id_rsa -o StrictHostKeyChecking=no "${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}" \
+            "sudo mkdir -p /opt/shoplite/scripts /opt/shoplite/db && \
+             sudo mv /tmp/deploy.sh /opt/shoplite/deploy.sh && \
+             sudo mv /tmp/up.sh /opt/shoplite/scripts/up.sh && \
+             sudo mv /tmp/init.sql /opt/shoplite/db/init.sql && \
+             sudo chmod +x /opt/shoplite/deploy.sh /opt/shoplite/scripts/up.sh"
+
+      - name: Execute Deployment on VM
+        env:
+          APP_DOMAIN: ${{ vars.APP_DOMAIN }}
+          AWS_REGION: ${{ vars.AWS_REGION || 'ap-south-1' }}
+        run: |
+          if [ -z "$APP_DOMAIN" ]; then
+            echo "::error::Set the repository variable APP_DOMAIN to the production hostname."
+            exit 1
+          fi
+          echo "Executing /opt/shoplite/deploy.sh with IMAGE_TAG=${{ github.sha }}..."
+          REMOTE_COMMAND=$(printf 'APP_DOMAIN=%q AWS_REGION=%q IMAGE_TAG=%q /opt/shoplite/deploy.sh' \
+            "$APP_DOMAIN" "$AWS_REGION" "${{ github.sha }}")
+          ssh -i ~/.ssh/id_rsa -o StrictHostKeyChecking=no "${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}" \
+            "$REMOTE_COMMAND"
+
+      - name: Run Production Smoke Test
+        run: |
+          echo "Starting smoke test on: http://${{ vars.APP_DOMAIN }}/api/catalog/health"
+          SUCCESS=0
+          for i in $(seq 1 12); do
+            HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" --connect-timeout 5 "http://${{ vars.APP_DOMAIN }}/api/catalog/health" || echo "000")
+            if [ "$HTTP_CODE" -eq 200 ]; then
+              echo "✅ Smoke test passed! Status code: 200"
+              SUCCESS=1
+              break
+            fi
+            echo "Attempt $i/12: Received HTTP $HTTP_CODE, waiting 5 seconds..."
+            sleep 5
+          done
+
+          if [ "$SUCCESS" -ne 1 ]; then
+            echo "::error::Smoke test failed! http://${{ vars.APP_DOMAIN }}/api/catalog/health did not respond with 200 within 60s."
+            exit 1
+          fi
+
+      - name: Automatic Rollback on Smoke Test Failure
+        if: failure()
+        env:
+          APP_DOMAIN: ${{ vars.APP_DOMAIN }}
+          AWS_REGION: ${{ vars.AWS_REGION || 'ap-south-1' }}
+        run: |
+          echo "=========================================="
+          echo "🚨 Deployment or Smoke Test FAILED!"
+          echo "Initiating automatic rollback to previous commit..."
+          echo "=========================================="
+          
+          PREV_SHA="${{ github.event.before }}"
+          if [ -n "$PREV_SHA" ] && [ "$PREV_SHA" != "0000000000000000000000000000000000000000" ]; then
+            echo "Rolling back to previous commit SHA: $PREV_SHA"
+            REMOTE_COMMAND=$(printf 'APP_DOMAIN=%q AWS_REGION=%q IMAGE_TAG=%q /opt/shoplite/deploy.sh' \
+              "$APP_DOMAIN" "$AWS_REGION" "$PREV_SHA")
+            ssh -i ~/.ssh/id_rsa -o StrictHostKeyChecking=no "${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}" \
+              "$REMOTE_COMMAND"
+            echo "Rollback command completed."
+          else
+            echo "Warning: Previous commit SHA not detected. Redeploy a known commit to roll back."
+          fi
