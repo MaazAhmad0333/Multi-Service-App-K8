@@ -8,6 +8,12 @@ fi
 
 APP_DOMAIN="${APP_DOMAIN:-shoplite.mohsintalha.com}"
 CERTBOT_EMAIL="${CERTBOT_EMAIL:?Set CERTBOT_EMAIL to an address for certificate notices.}"
+AVAILABLE_KB="$(df -Pk / | awk 'NR == 2 { print $4 }')"
+
+if (( AVAILABLE_KB < 512000 )); then
+  echo "ERROR: At least 500 MiB of free space is required on / before installing Certbot; available: $((AVAILABLE_KB / 1024)) MiB." >&2
+  exit 1
+fi
 
 if [[ ! "$APP_DOMAIN" =~ ^[A-Za-z0-9.-]+$ ]]; then
   echo "ERROR: APP_DOMAIN must be a hostname without a scheme or path." >&2
