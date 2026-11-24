@@ -28,8 +28,8 @@ jobs:
 
       - name: Check 1 - Frontend UI Accessibility (Test #1)
         run: |
-          echo "Checking Frontend UI at http://${TARGET_DOMAIN}/..."
-          HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" --connect-timeout 5 "http://${TARGET_DOMAIN}/" || echo "000")
+          echo "Checking Frontend UI at https://${TARGET_DOMAIN}/..."
+          HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" --connect-timeout 5 "https://${TARGET_DOMAIN}/" || echo "000")
           echo "Frontend returned HTTP: $HTTP_CODE"
           if [ "$HTTP_CODE" -ne 200 ]; then
             echo "::error::Frontend UI is unreachable or returned status $HTTP_CODE (expected 200)"
@@ -42,7 +42,7 @@ jobs:
           echo "Testing health endpoints for catalog, inventory, and orders..."
           
           # 1. Catalog Service Health Check
-          CATALOG_RESP=$(curl -s --connect-timeout 5 "http://${TARGET_DOMAIN}/api/catalog/health" || echo "")
+          CATALOG_RESP=$(curl -s --connect-timeout 5 "https://${TARGET_DOMAIN}/api/catalog/health" || echo "")
           echo "Catalog health response: $CATALOG_RESP"
           if [[ "$CATALOG_RESP" != *"\"status\":\"ok\""* && "$CATALOG_RESP" != *"{\"status\":\"ok\"}"* ]]; then
             echo "::error::Catalog health check failed! Received: $CATALOG_RESP"
@@ -51,7 +51,7 @@ jobs:
           echo "Catalog service is HEALTHY"
 
           # 2. Inventory Service Health Check
-          INVENTORY_RESP=$(curl -s --connect-timeout 5 "http://${TARGET_DOMAIN}/api/inventory/health" || echo "")
+          INVENTORY_RESP=$(curl -s --connect-timeout 5 "https://${TARGET_DOMAIN}/api/inventory/health" || echo "")
           echo "Inventory health response: $INVENTORY_RESP"
           if [[ "$INVENTORY_RESP" != *"\"status\":\"ok\""* && "$INVENTORY_RESP" != *"{\"status\":\"ok\"}"* ]]; then
             echo "::error::Inventory health check failed! Received: $INVENTORY_RESP"
@@ -60,7 +60,7 @@ jobs:
           echo "Inventory service is HEALTHY"
 
           # 3. Order Service Health Check
-          ORDERS_RESP=$(curl -s --connect-timeout 5 "http://${TARGET_DOMAIN}/api/orders/health" || echo "")
+          ORDERS_RESP=$(curl -s --connect-timeout 5 "https://${TARGET_DOMAIN}/api/orders/health" || echo "")
           echo "Orders health response: $ORDERS_RESP"
           if [[ "$ORDERS_RESP" != *"\"status\":\"ok\""* && "$ORDERS_RESP" != *"{\"status\":\"ok\"}"* ]]; then
             echo "::error::Orders health check failed! Received: $ORDERS_RESP"
@@ -70,8 +70,8 @@ jobs:
 
       - name: Check 3 - Catalog Products API (Test #2)
         run: |
-          echo "Checking Catalog Products endpoint: http://${TARGET_DOMAIN}/api/catalog/products..."
-          PRODUCTS=$(curl -s --connect-timeout 5 "http://${TARGET_DOMAIN}/api/catalog/products" || echo "")
+          echo "Checking Catalog Products endpoint: https://${TARGET_DOMAIN}/api/catalog/products..."
+          PRODUCTS=$(curl -s --connect-timeout 5 "https://${TARGET_DOMAIN}/api/catalog/products" || echo "")
           echo "Products API Response: $PRODUCTS"
           if [[ "$PRODUCTS" != *"Keyboard"* || "$PRODUCTS" != *"Mouse"* ]]; then
             echo "::error::Catalog products API did not return expected seed products! Response: $PRODUCTS"
@@ -81,19 +81,19 @@ jobs:
 
       - name: Check 4 - Security & Network Isolation Audit (Test #4)
         run: |
-          echo "Verifying that internal backend ports (3000, 8081, 8082, 5432) are NOT exposed..."
+          echo "Verifying that internal service ports (3000, 8080, 8081, 8082, 5432) are NOT exposed..."
           VM_HOST="${{ secrets.VM_HOST }}"
           if [ -z "$VM_HOST" ]; then
             echo "VM_HOST secret not configured, skipping external port probe."
             exit 0
           fi
 
-          PORTS=(3000 8081 8082 5432)
+          PORTS=(3000 8080 8081 8082 5432)
           for PORT in "${PORTS[@]}"; do
             echo "Probing port $PORT on $VM_HOST..."
             # Check with nc (timeout 2s)
             if nc -z -w 2 "$VM_HOST" "$PORT" 2>/dev/null; then
-              echo "::error::SECURITY VIOLATION! Port $PORT on $VM_HOST is open to the internet! Only port 80 and 22 should be open."
+              echo "::error::SECURITY VIOLATION! Port $PORT on $VM_HOST is open to the internet! Only ports 80, 443 and 22 should be open."
               exit 1
             else
               echo "Port $PORT is properly blocked/closed from external access."

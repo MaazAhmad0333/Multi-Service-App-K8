@@ -10,6 +10,7 @@ export MSYS_NO_PATHCONV=1
 TAG="${TAG:-1.0.0}"
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 SERVER_NAME_OVERRIDE="${SERVER_NAME:-}"
+FRONTEND_BIND="${FRONTEND_BIND:-0.0.0.0:80:80}"
 
 cd "$ROOT"
 
@@ -122,7 +123,7 @@ docker run -d \
   --name frontend \
   --restart unless-stopped \
   --network frontend-net \
-  -p 80:80 \
+  -p "$FRONTEND_BIND" \
   -e "SERVER_NAME=$SERVER_NAME" \
   "shop-frontend:$TAG" >/dev/null
 

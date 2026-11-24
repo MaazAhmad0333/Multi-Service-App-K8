@@ -39,4 +39,4 @@ for service in frontend catalog inventory orders; do
 done
 
 cd "$ROOT"
-SERVER_NAME="$APP_DOMAIN" TAG="$IMAGE_TAG" "$ROOT/scripts/up.sh"
+SERVER_NAME="$APP_DOMAIN" FRONTEND_BIND="127.0.0.1:8080:80" TAG="$IMAGE_TAG" "$ROOT/scripts/up.sh"

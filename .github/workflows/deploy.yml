@@ -118,14 +118,32 @@ jobs:
           echo "Copying deployment files to VM (${{ secrets.VM_HOST }})..."
           scp -i ~/.ssh/id_rsa -o StrictHostKeyChecking=no scripts/deploy.sh "${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}:/tmp/deploy.sh"
           scp -i ~/.ssh/id_rsa -o StrictHostKeyChecking=no scripts/up.sh "${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}:/tmp/up.sh"
+          scp -i ~/.ssh/id_rsa -o StrictHostKeyChecking=no scripts/setup-certbot.sh "${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}:/tmp/setup-certbot.sh"
+          scp -i ~/.ssh/id_rsa -o StrictHostKeyChecking=no scripts/renew-certbot.sh "${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}:/tmp/renew-certbot.sh"
           scp -i ~/.ssh/id_rsa -o StrictHostKeyChecking=no db/init.sql "${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}:/tmp/init.sql"
           
           ssh -i ~/.ssh/id_rsa -o StrictHostKeyChecking=no "${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}" \
             "sudo mkdir -p /opt/shoplite/scripts /opt/shoplite/db && \
              sudo mv /tmp/deploy.sh /opt/shoplite/deploy.sh && \
              sudo mv /tmp/up.sh /opt/shoplite/scripts/up.sh && \
+             sudo mv /tmp/setup-certbot.sh /opt/shoplite/scripts/setup-certbot.sh && \
+             sudo mv /tmp/renew-certbot.sh /opt/shoplite/scripts/renew-certbot.sh && \
              sudo mv /tmp/init.sql /opt/shoplite/db/init.sql && \
-             sudo chmod +x /opt/shoplite/deploy.sh /opt/shoplite/scripts/up.sh"
+             sudo chmod +x /opt/shoplite/deploy.sh /opt/shoplite/scripts/up.sh /opt/shoplite/scripts/setup-certbot.sh /opt/shoplite/scripts/renew-certbot.sh"
+
+      - name: Install Certbot and Configure HTTPS
+        env:
+          APP_DOMAIN: ${{ vars.APP_DOMAIN }}
+          CERTBOT_EMAIL: ${{ vars.CERTBOT_EMAIL }}
+        run: |
+          if [ -z "$APP_DOMAIN" ] || [ -z "$CERTBOT_EMAIL" ]; then
+            echo "::error::Set Actions variables APP_DOMAIN and CERTBOT_EMAIL before deploying."
+            exit 1
+          fi
+          REMOTE_COMMAND=$(printf 'sudo env APP_DOMAIN=%q CERTBOT_EMAIL=%q /opt/shoplite/scripts/setup-certbot.sh' \
+            "$APP_DOMAIN" "$CERTBOT_EMAIL")
+          ssh -i ~/.ssh/id_rsa -o StrictHostKeyChecking=no "${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}" \
+            "$REMOTE_COMMAND"
 
       - name: Execute Deployment on VM
         env:
@@ -144,10 +162,10 @@ jobs:
 
       - name: Run Production Smoke Test
         run: |
-          echo "Starting smoke test on: http://${{ vars.APP_DOMAIN }}/api/catalog/health"
+          echo "Starting smoke test on: https://${{ vars.APP_DOMAIN }}/api/catalog/health"
           SUCCESS=0
           for i in $(seq 1 12); do
-            HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" --connect-timeout 5 "http://${{ vars.APP_DOMAIN }}/api/catalog/health" || echo "000")
+            HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" --connect-timeout 5 "https://${{ vars.APP_DOMAIN }}/api/catalog/health" || echo "000")
             if [ "$HTTP_CODE" -eq 200 ]; then
               echo "✅ Smoke test passed! Status code: 200"
               SUCCESS=1
@@ -158,7 +176,7 @@ jobs:
           done
 
           if [ "$SUCCESS" -ne 1 ]; then
-            echo "::error::Smoke test failed! http://${{ vars.APP_DOMAIN }}/api/catalog/health did not respond with 200 within 60s."
+            echo "::error::Smoke test failed! https://${{ vars.APP_DOMAIN }}/api/catalog/health did not respond with 200 within 60s."
             exit 1
           fi
 
