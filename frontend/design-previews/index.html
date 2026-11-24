@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Seven visual design concepts for the ShopLite storefront.">
+  <title>ShopLite — UI directions</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #17211d;
+      background: #f4f6f3;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      --ink: #17211d;
+      --muted: #65726c;
+      --line: #dce3dd;
+      --green: #176d4b;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 20px; }
+    body { margin: 0; min-width: 320px; }
+    a { color: inherit; }
+    button { font: inherit; }
+    .page { width: min(1180px, calc(100% - 40px)); margin: 0 auto; }
+
+    .intro { padding: 58px 0 34px; display: grid; grid-template-columns: 1fr auto; gap: 30px; align-items: end; }
+    .eyebrow { margin: 0 0 12px; color: var(--green); font-size: .75rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+    h1 { max-width: 760px; margin: 0; font-size: clamp(2.5rem, 6vw, 5rem); letter-spacing: -.075em; line-height: .96; }
+    .intro-copy { max-width: 620px; margin: 20px 0 0; color: #5b6861; font-size: 1rem; line-height: 1.65; }
+    .count { align-self: center; padding: 14px 18px; border: 1px solid #d6dfd8; border-radius: 999px; color: #435149; font-size: .82rem; white-space: nowrap; }
+
+    .style-nav { position: sticky; z-index: 5; top: 10px; display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; border: 1px solid #dce3dd; border-radius: 16px; background: rgb(255 255 255 / 90%); box-shadow: 0 8px 30px rgb(22 39 29 / 7%); backdrop-filter: blur(12px); }
+    .style-nav a { display: inline-flex; min-height: 40px; align-items: center; padding: 0 14px; border-radius: 999px; color: #38463f; font-size: .83rem; font-weight: 700; text-decoration: none; transition: background .18s ease, color .18s ease; }
+    .style-nav a:hover, .style-nav a:focus-visible { background: #e5eee7; color: #14583e; outline: none; }
+
+    .directions { display: grid; gap: 24px; padding: 36px 0 60px; }
+    .direction { scroll-margin-top: 90px; display: grid; grid-template-columns: minmax(190px, .34fr) minmax(0, 1fr); gap: 24px; align-items: start; padding: 22px; border: 1px solid #dce3dd; border-radius: 20px; background: #fff; box-shadow: 0 8px 28px rgb(28 43 34 / 4%); }
+    .direction-info { position: sticky; top: 92px; padding: 10px 4px; }
+    .direction-number { color: #829087; font-size: .74rem; font-weight: 800; letter-spacing: .12em; }
+    .direction h2 { margin: 10px 0 9px; font-size: 1.6rem; letter-spacing: -.045em; }
+    .direction-info p { margin: 0; color: #65726c; font-size: .9rem; line-height: 1.55; }
+    .direction-link { display: inline-flex; margin-top: 18px; color: #176d4b; font-size: .82rem; font-weight: 800; text-decoration: none; }
+    .direction-link:hover { text-decoration: underline; }
+
+    .demo { --bg: #f7f8f6; --surface: #fff; --text: #1d2722; --sub: #6b7770; --accent: #286d50; --border: #e4e9e5; --button: #20352b; overflow: hidden; min-height: 348px; padding: 22px; border: 1px solid var(--border); border-radius: 18px; background: var(--bg); color: var(--text); }
+    .demo-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .demo-brand { font-size: 1.08rem; font-weight: 900; letter-spacing: -.055em; }
+    .demo-links { display: flex; gap: 14px; color: var(--sub); font-size: .72rem; }
+    .demo-links span { white-space: nowrap; }
+    .demo-action { border: 0; border-radius: 999px; padding: 9px 14px; background: var(--button); color: white; font-size: .72rem; font-weight: 800; white-space: nowrap; }
+    .demo-hero { display: grid; grid-template-columns: 1.05fr .95fr; gap: 18px; align-items: center; padding: 31px 0 23px; }
+    .demo-kicker { margin: 0 0 8px; color: var(--accent); font-size: .65rem; font-weight: 900; letter-spacing: .15em; text-transform: uppercase; }
+    .demo-title { max-width: 440px; margin: 0; font-size: clamp(1.7rem, 3.2vw, 3rem); letter-spacing: -.07em; line-height: .99; }
+    .demo-description { max-width: 360px; margin: 12px 0 0; color: var(--sub); font-size: .82rem; line-height: 1.5; }
+    .demo-cta { display: inline-flex; margin-top: 17px; padding: 10px 15px; border-radius: 8px; background: var(--button); color: #fff; font-size: .72rem; font-weight: 800; }
+    .art-stage { position: relative; display: grid; min-height: 166px; place-items: center; overflow: hidden; border-radius: 14px; background: #eaf0eb; }
+    .product-shape { position: relative; display: grid; width: 116px; height: 94px; place-items: center; }
+    .monitor { width: 100px; height: 66px; border: 6px solid #26332e; border-radius: 8px; background: linear-gradient(135deg, #beded0, #dceae3 58%, #90bda8); box-shadow: 8px 9px 0 rgb(30 45 38 / 13%); }
+    .monitor::after { position: absolute; top: 66px; left: 49px; width: 12px; height: 15px; background: #26332e; content: ""; }
+    .monitor::before { position: absolute; top: 78px; left: 36px; width: 39px; height: 6px; border-radius: 5px; background: #26332e; content: ""; }
+    .mouse { width: 56px; height: 88px; border: 5px solid #28352f; border-radius: 48% 48% 42% 42%; background: linear-gradient(90deg, #e9eee9 48%, #cbd9d0 49%); box-shadow: 8px 9px 0 rgb(30 45 38 / 13%); transform: rotate(25deg); }
+    .mouse::before { position: absolute; top: 2px; left: 23px; width: 4px; height: 19px; border-radius: 3px; background: #28352f; content: ""; }
+    .keyboard { display: grid; width: 128px; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 10px; border: 4px solid #28352f; border-radius: 10px; background: #c9d6ce; box-shadow: 8px 9px 0 rgb(30 45 38 / 13%); transform: rotate(-8deg); }
+    .keyboard i { height: 12px; border-radius: 3px; background: #f8faf8; box-shadow: 0 2px 0 #92a39a; }
+    .keyboard i:last-child { grid-column: span 3; }
+    .product-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .product { min-width: 0; padding: 9px; border: 1px solid var(--border); border-radius: 11px; background: var(--surface); }
+    .product-art { display: grid; min-height: 88px; place-items: center; overflow: hidden; border-radius: 8px; background: #edf2ee; }
+    .product-art .product-shape { transform: scale(.72); }
+    .product-art .keyboard { transform: scale(.76) rotate(-8deg); }
+    .product-art .mouse { transform: scale(.76) rotate(25deg); }
+    .product-art .monitor { transform: scale(.8); }
+    .product-name { margin: 9px 0 2px; font-size: .75rem; font-weight: 800; }
+    .product-meta { display: flex; justify-content: space-between; gap: 4px; color: var(--sub); font-size: .67rem; }
+    .demo-footer { display: flex; justify-content: space-between; gap: 10px; margin-top: 11px; color: var(--sub); font-size: .65rem; }
+    .demo-footer b { color: var(--accent); }
+
+    .demo--minimal { --bg: #fbfbf8; --surface: #fff; --text: #171917; --sub: #6f746f; --accent: #161a17; --border: #e9e9e3; --button: #171917; padding: 27px; border-radius: 2px; }
+    .demo--minimal .demo-top { border-bottom: 1px solid #dcded8; padding-bottom: 12px; }
+    .demo--minimal .demo-brand { font-size: 1.2rem; letter-spacing: .03em; }
+    .demo--minimal .demo-hero { grid-template-columns: 1.2fr .8fr; padding: 35px 2px 24px; }
+    .demo--minimal .demo-title { font-weight: 500; letter-spacing: -.06em; }
+    .demo--minimal .demo-cta { border-radius: 2px; }
+    .demo--minimal .art-stage, .demo--minimal .product-art { border-radius: 0; background: #f1f1ec; }
+    .demo--minimal .product { border: 0; border-radius: 0; padding: 0; }
+    .demo--minimal .product-grid { gap: 14px; }
+
+    .demo--maximal { --bg: #f5ff37; --surface: #fff7eb; --text: #201339; --sub: #513b68; --accent: #fa3278; --border: #24113c; --button: #201339; background-image: radial-gradient(circle at 5% 90%, #ff8b38 0 8%, transparent 8.5%), radial-gradient(circle at 91% 11%, #bd7aff 0 11%, transparent 11.5%); border: 3px solid #24113c; border-radius: 4px; }
+    .demo--maximal .demo-brand { padding: 5px 8px; border: 2px solid #24113c; background: #ff51a4; transform: rotate(-3deg); }
+    .demo--maximal .demo-action { border: 2px solid #201339; box-shadow: 3px 3px 0 #201339; }
+    .demo--maximal .demo-title { font-weight: 1000; text-transform: uppercase; text-shadow: 3px 3px 0 #ff51a4; }
+    .demo--maximal .demo-kicker { display: inline-block; padding: 4px 8px; background: #fff; transform: rotate(2deg); }
+    .demo--maximal .demo-cta { border: 2px solid #201339; box-shadow: 4px 4px 0 #201339; transform: rotate(-2deg); }
+    .demo--maximal .art-stage { border: 3px solid #201339; background: repeating-linear-gradient(135deg, #ff74b2 0 12px, #ffcb45 12px 24px); transform: rotate(2deg); }
+    .demo--maximal .product { border: 2px solid #201339; box-shadow: 4px 4px 0 #201339; }
+    .demo--maximal .product:nth-child(2) { transform: rotate(1deg); }
+    .demo--maximal .product:nth-child(3) { transform: rotate(-1.5deg); }
+    .demo--maximal .product-art { background: #a7f4e3; }
+
+    .demo--surreal { --bg: #16132b; --surface: rgb(255 255 255 / 85%); --text: #24203c; --sub: #69637e; --accent: #9257cc; --border: rgb(255 255 255 / 30%); --button: #51319a; color: #f8f4ff; background: radial-gradient(ellipse at 75% 30%, #6e55a2 0, transparent 37%), linear-gradient(135deg, #17132d, #33275c 65%, #232c4f); }
+    .demo--surreal .demo-top { color: #fff; }
+    .demo--surreal .demo-links { color: #e3dcff; }
+    .demo--surreal .demo-action { background: #f6a8c8; color: #241c3d; }
+    .demo--surreal .demo-kicker { color: #f4b7df; }
+    .demo--surreal .demo-description { color: #e1dafa; }
+    .demo--surreal .demo-title { font-family: Georgia, serif; font-weight: 400; }
+    .demo--surreal .art-stage { background: radial-gradient(circle at 50% 50%, #facdff 0 12%, #9a7ce1 13% 35%, transparent 36%), radial-gradient(ellipse at 20% 20%, #7be4dc 0 14%, transparent 15%), linear-gradient(145deg, #39245f, #a366b9); }
+    .demo--surreal .art-stage::before, .demo--surreal .art-stage::after { position: absolute; width: 28px; height: 28px; border: 1px solid rgb(255 255 255 / 72%); border-radius: 50%; content: ""; }
+    .demo--surreal .art-stage::before { top: 18px; right: 24px; }
+    .demo--surreal .art-stage::after { bottom: 17px; left: 25px; width: 18px; height: 18px; background: #ffcf84; }
+    .demo--surreal .product-shape { filter: drop-shadow(0 13px 10px rgb(26 11 56 / 35%)); transform: rotate(-8deg) scale(.8); }
+    .demo--surreal .product { backdrop-filter: blur(6px); }
+    .demo--surreal .product-art { background: linear-gradient(145deg, #eadbff, #d1f6ed); }
+
+    .demo--clay { --bg: #eff8f5; --surface: #f4fffb; --text: #25453c; --sub: #58786e; --accent: #3b816e; --border: #c9e6db; --button: #4a9b83; background: #e7f4ef; border: 2px solid #cfe7dd; border-radius: 26px; }
+    .demo--clay .demo-top, .demo--clay .product, .demo--clay .art-stage { border: 2px solid #d1e9df; box-shadow: inset 2px 2px 5px #fff, 5px 6px 12px #cbded6; }
+    .demo--clay .demo-brand { color: #367966; }
+    .demo--clay .demo-action, .demo--clay .demo-cta { border: 2px solid #d3eee2; border-radius: 999px; box-shadow: inset 2px 2px 4px rgb(255 255 255 / 60%), 3px 4px 8px #c4d9d0; }
+    .demo--clay .demo-title { font-weight: 800; }
+    .demo--clay .art-stage { border-radius: 22px; background: linear-gradient(145deg, #d6f1e7, #f8fffc); }
+    .demo--clay .product { border-radius: 16px; }
+    .demo--clay .product-art { background: #e4f5ee; border-radius: 13px; }
+
+    .demo--glass { --bg: rgb(16 24 48 / 76%); --surface: rgb(255 255 255 / 12%); --text: #f7f8ff; --sub: #d0d5e8; --accent: #b7a4ff; --border: rgb(255 255 255 / 24%); --button: #775af4; position: relative; isolation: isolate; color: #fff; background: radial-gradient(ellipse at 80% 10%, #fc7cbd 0, transparent 37%), radial-gradient(ellipse at 16% 89%, #3dd7cb 0, transparent 42%), linear-gradient(135deg, #24356b, #151b39); }
+    .demo--glass::before { position: absolute; z-index: -1; inset: 0; background: linear-gradient(120deg, rgb(255 255 255 / 10%), transparent 50%); content: ""; }
+    .demo--glass .demo-brand, .demo--glass .demo-action, .demo--glass .art-stage, .demo--glass .product { border: 1px solid rgb(255 255 255 / 28%); background-color: rgb(255 255 255 / 12%); backdrop-filter: blur(14px); }
+    .demo--glass .demo-links, .demo--glass .demo-description { color: #e2e7fb; }
+    .demo--glass .demo-kicker { color: #a7fff0; }
+    .demo--glass .art-stage { background-image: radial-gradient(circle at 50% 40%, rgb(255 255 255 / 35%), transparent 65%); }
+    .demo--glass .product-art { background: rgb(255 255 255 / 75%); }
+    .demo--glass .demo-footer { color: #e2e7fb; }
+
+    .demo--aurora { --bg: #102a2b; --surface: rgb(255 255 255 / 90%); --text: #152e2d; --sub: #587472; --accent: #128b74; --border: rgb(255 255 255 / 45%); --button: #126d60; position: relative; isolation: isolate; color: #f4fffa; background: radial-gradient(ellipse at 20% 5%, #48d8b7 0, transparent 36%), radial-gradient(ellipse at 78% 15%, #9587ff 0, transparent 32%), radial-gradient(ellipse at 75% 95%, #ff9a76 0, transparent 32%), #102a2b; }
+    .demo--aurora::before { position: absolute; z-index: -1; top: 90px; left: 38%; width: 30%; height: 90px; border-radius: 50%; background: #72edcf; filter: blur(54px); opacity: .38; transform: rotate(-18deg); content: ""; }
+    .demo--aurora .demo-links, .demo--aurora .demo-description { color: #ddf5ed; }
+    .demo--aurora .demo-kicker { color: #a3f6db; }
+    .demo--aurora .art-stage { background: radial-gradient(ellipse at 50% 110%, #f5b788, transparent 49%), linear-gradient(135deg, #a8f3d9, #a5a2ff 52%, #ffb6b5); }
+    .demo--aurora .product-art { background: #e7f6f0; }
+
+    .demo--retro { --bg: #f1e4c9; --surface: #fbf3e5; --text: #34251b; --sub: #78634c; --accent: #a44631; --border: #8c6441; --button: #a44631; border: 2px solid #563b2a; border-radius: 3px; background-image: radial-gradient(#8d63351c .8px, transparent .8px); background-size: 5px 5px; }
+    .demo--retro .demo-top { padding-bottom: 10px; border-bottom: 2px solid #7d5036; }
+    .demo--retro .demo-brand { font-family: Georgia, serif; font-size: 1.25rem; letter-spacing: .02em; }
+    .demo--retro .demo-action, .demo--retro .demo-cta { border: 2px solid #563b2a; border-radius: 2px; box-shadow: 3px 3px 0 #563b2a; text-transform: uppercase; letter-spacing: .08em; }
+    .demo--retro .demo-title { font-family: Georgia, serif; font-weight: 500; }
+    .demo--retro .art-stage { border: 2px solid #563b2a; border-radius: 2px; background: linear-gradient(135deg, #dfb879, #e8c99a 47%, #87a9a0); }
+    .demo--retro .product { border: 1px solid #94734f; border-radius: 2px; }
+    .demo--retro .product-art { border-radius: 2px; background: #e9d8b7; filter: sepia(.17) saturate(.82); }
+    .demo--retro .product-name { font-family: Georgia, serif; }
+    .demo--retro .product-grid { gap: 7px; }
+
+    .page-end { padding: 0 0 50px; color: #66736b; font-size: .85rem; }
+    .page-end a { color: #176d4b; font-weight: 750; }
+    :focus-visible { outline: 3px solid #1877d2; outline-offset: 3px; }
+
+    @media (max-width: 760px) {
+      .page { width: min(100% - 24px, 600px); }
+      .intro { grid-template-columns: 1fr; gap: 17px; padding-top: 38px; }
+      .count { justify-self: start; }
+      .style-nav { position: static; }
+      .direction { grid-template-columns: 1fr; gap: 14px; padding: 14px; }
+      .direction-info { position: static; padding: 2px; }
+      .demo { padding: 16px; }
+      .demo-links { gap: 8px; }
+      .demo-hero { grid-template-columns: 1fr; padding: 23px 0 18px; }
+      .demo--minimal .demo-hero { grid-template-columns: 1fr; }
+      .art-stage { min-height: 140px; }
+    }
+    @media (max-width: 440px) {
+      .demo-top { flex-wrap: wrap; }
+      .demo-links { order: 3; width: 100%; }
+      .product-grid { gap: 6px; }
+      .product { padding: 6px; }
+      .product-art { min-height: 70px; }
+      .product-meta { flex-wrap: wrap; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page" id="top">
+    <header class="intro">
+      <div>
+        <p class="eyebrow">ShopLite · visual direction selector</p>
+        <h1>Seven ways to<br>style the same shop.</h1>
+        <p class="intro-copy">Explore seven distinct visual directions for the ShopLite storefront. Each preview uses the same products and content, so you can focus on the look and feel. Choose a style below, then tell me its name.</p>
+      </div>
+      <div class="count">7 independent concepts · preview only</div>
+    </header>
+
+    <nav class="style-nav" aria-label="Choose a design preview">
+      <a href="#minimalism">01 Minimalism</a>
+      <a href="#maximalism">02 Maximalism</a>
+      <a href="#surreal">03 Surreal</a>
+      <a href="#clay">04 Clay</a>
+      <a href="#glass">05 Glass</a>
+      <a href="#aurora">06 Aurora</a>
+      <a href="#retro">07 Retro</a>
+    </nav>
+
+    <div class="directions">
+      <section class="direction" id="minimalism" aria-labelledby="minimalism-title">
+        <div class="direction-info">
+          <span class="direction-number">DIRECTION 01</span>
+          <h2 id="minimalism-title">Minimalism</h2>
+          <p>Quiet confidence: crisp grid, generous space, monochrome surfaces, and product-first typography.</p>
+          <a class="direction-link" href="#top">Back to style links ↑</a>
+        </div>
+        <div class="demo demo--minimal">
+          <div class="demo-top"><span class="demo-brand">shoplite</span><div class="demo-links"><span>Shop</span><span>About</span><span>Bag (0)</span></div><button class="demo-action">Browse all</button></div>
+          <div class="demo-hero"><div><p class="demo-kicker">Objects for everyday</p><h3 class="demo-title">Less noise.<br>Better tools.</h3><p class="demo-description">Thoughtful essentials for the way you work, create, and play.</p><span class="demo-cta">Explore the collection</span></div><div class="art-stage"><div class="product-shape"><div class="monitor"></div></div></div></div>
+          <div class="product-grid">
+            <article class="product"><div class="product-art"><div class="product-shape"><div class="keyboard"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div><p class="product-name">Studio Keyboard</p><div class="product-meta"><span>In stock</span><strong>$45</strong></div></article>
+            <article class="product"><div class="product-art"><div class="product-shape"><div class="mouse"></div></div></div><p class="product-name">Contour Mouse</p><div class="product-meta"><span>In stock</span><strong>$18</strong></div></article>
+            <article class="product"><div class="product-art"><div class="product-shape"><div class="monitor"></div></div></div><p class="product-name">Vista Display</p><div class="product-meta"><span>Low stock</span><strong>$320</strong></div></article>
+          </div>
+          <div class="demo-footer"><span>01 — The essentials</span><b>View all products ↗</b></div>
+        </div>
+      </section>
+
+      <section class="direction" id="maximalism" aria-labelledby="maximalism-title">
+        <div class="direction-info">
+          <span class="direction-number">DIRECTION 02</span>
+          <h2 id="maximalism-title">Maximalism</h2>
+          <p>High-energy and expressive: playful color collisions, layered labels, bold type, and graphic punch.</p>
+          <a class="direction-link" href="#top">Back to style links ↑</a>
+        </div>
+        <div class="demo demo--maximal">
+          <div class="demo-top"><span class="demo-brand">SHOP!LITE ✳</span><div class="demo-links"><span>THE GOODS</span><span>OUR STORY</span><span>BAG ★ 0</span></div><button class="demo-action">LET'S SHOP!</button></div>
+          <div class="demo-hero"><div><p class="demo-kicker">BIG ENERGY · LITTLE DESK</p><h3 class="demo-title">Make your<br>setup POP!</h3><p class="demo-description">Colorful gear for big ideas and even bigger playlists.</p><span class="demo-cta">Find your new favorite →</span></div><div class="art-stage"><div class="product-shape"><div class="keyboard"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div></div>
+          <div class="product-grid">
+            <article class="product"><div class="product-art"><div class="product-shape"><div class="keyboard"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div><p class="product-name">Pop Keys ✹</p><div class="product-meta"><span>Hot pick!</span><strong>$45</strong></div></article>
+            <article class="product"><div class="product-art"><div class="product-shape"><div class="mouse"></div></div></div><p class="product-name">Zoom Mouse!</p><div class="product-meta"><span>Fan fave</span><strong>$18</strong></div></article>
+            <article class="product"><div class="product-art"><div class="product-shape"><div class="monitor"></div></div></div><p class="product-name">Mega Screen</p><div class="product-meta"><span>Wow factor</span><strong>$320</strong></div></article>
+          </div>
+          <div class="demo-footer"><span>✦ Fresh drops every week</span><b>Grab the good stuff ↗</b></div>
+        </div>
+      </section>
+
+      <section class="direction" id="surreal" aria-labelledby="surreal-title">
+        <div class="direction-info">
+          <span class="direction-number">DIRECTION 03</span>
+          <h2 id="surreal-title">Surreal</h2>
+          <p>A dreamlike, art-led storefront with unexpected shapes, soft cosmic color, and a little product theater.</p>
+          <a class="direction-link" href="#top">Back to style links ↑</a>
+        </div>
+        <div class="demo demo--surreal">
+          <div class="demo-top"><span class="demo-brand">shoplite ✳</span><div class="demo-links"><span>Objects</span><span>Journal</span><span>Bag (0)</span></div><button class="demo-action">Enter the shop</button></div>
+          <div class="demo-hero"><div><p class="demo-kicker">Tools from another orbit</p><h3 class="demo-title">A little magic<br>for your desk.</h3><p class="demo-description">Everyday technology, reimagined as an invitation to wonder.</p><span class="demo-cta">Find your orbit</span></div><div class="art-stage"><div class="product-shape"><div class="mouse"></div></div></div></div>
+          <div class="product-grid">
+            <article class="product"><div class="product-art"><div class="product-shape"><div class="keyboard"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div><p class="product-name">Moon Keys</p><div class="product-meta"><span>In stock</span><strong>$45</strong></div></article>
+            <article class="product"><div class="product-art"><div class="product-shape"><div class="mouse"></div></div></div><p class="product-name">Cloud Mouse</p><div class="product-meta"><span>In stock</span><strong>$18</strong></div></article>
+            <article class="product"><div class="product-art"><div class="product-shape"><div class="monitor"></div></div></div><p class="product-name">Daydream Display</p><div class="product-meta"><span>Low stock</span><strong>$320</strong></div></article>
+          </div>
+          <div class="demo-footer"><span>Collected from the curious</span><b>Discover the objects ↗</b></div>
+        </div>
+      </section>
+
+      <section class="direction" id="clay" aria-labelledby="clay-title">
+        <div class="direction-info">
+          <span class="direction-number">DIRECTION 04</span>
+          <h2 id="clay-title">Clay</h2>
+          <p>Soft and tactile: friendly pastel colors, cushioned cards, rounded edges, and gentle dimensional shadows.</p>
+          <a class="direction-link" href="#top">Back to style links ↑</a>
+        </div>
+        <div class="demo demo--clay">
+          <div class="demo-top"><span class="demo-brand">shoplite ☁</span><div class="demo-links"><span>Shop</span><span>Our world</span><span>Bag (0)</span></div><button class="demo-action">Shop the desk</button></div>
+          <div class="demo-hero"><div><p class="demo-kicker">Made for happy workdays</p><h3 class="demo-title">Desk joy,<br>delivered.</h3><p class="demo-description">Friendly favorites that make your workspace feel like you.</p><span class="demo-cta">Meet your new setup</span></div><div class="art-stage"><div class="product-shape"><div class="monitor"></div></div></div></div>
+          <div class="product-grid">
+            <article class="product"><div class="product-art"><div class="product-shape"><div class="keyboard"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div><p class="product-name">Happy Keys</p><div class="product-meta"><span>In stock</span><strong>$45</strong></div></article>
+            <article class="product"><div class="product-art"><div class="product-shape"><div class="mouse"></div></div></div><p class="product-name">Soft Touch</p><div class="product-meta"><span>In stock</span><strong>$18</strong></div></article>
+            <article class="product"><div class="product-art"><div class="product-shape"><div class="monitor"></div></div></div><p class="product-name">Cloud Display</p><div class="product-meta"><span>Low stock</span><strong>$320</strong></div></article>
+          </div>
+          <div class="demo-footer"><span>Little things, big smiles</span><b>Build your happy place ↗</b></div>
+        </div>
+      </section>
+
+      <section class="direction" id="glass" aria-labelledby="glass-title">
+        <div class="direction-info">
+          <span class="direction-number">DIRECTION 05</span>
+          <h2 id="glass-title">Glassmorphism</h2>
+          <p>Polished and luminous: frosted panels, translucent layers, and vivid color glowing beneath the interface.</p>
+          <a class="direction-link" href="#top">Back to style links ↑</a>
+        </div>
+        <div class="demo demo--glass">
+          <div class="demo-top"><span class="demo-brand">shoplite</span><div class="demo-links"><span>Collection</span><span>Studio</span><span>Bag (0)</span></div><button class="demo-action">Explore</button></div>
+          <div class="demo-hero"><div><p class="demo-kicker">Technology, in a new light</p><h3 class="demo-title">Make space<br>for what’s next.</h3><p class="demo-description">Elevated tools for a clear mind and a more considered workspace.</p><span class="demo-cta">Discover the edit</span></div><div class="art-stage"><div class="product-shape"><div class="monitor"></div></div></div></div>
+          <div class="product-grid">
+            <article class="product"><div class="product-art"><div class="product-shape"><div class="keyboard"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div><p class="product-name">Studio Keyboard</p><div class="product-meta"><span>In stock</span><strong>$45</strong></div></article>
+            <article class="product"><div class="product-art"><div class="product-shape"><div class="mouse"></div></div></div><p class="product-name">Contour Mouse</p><div class="product-meta"><span>In stock</span><strong>$18</strong></div></article>
+            <article class="product"><div class="product-art"><div class="product-shape"><div class="monitor"></div></div></div><p class="product-name">Vista Display</p><div class="product-meta"><span>Low stock</span><strong>$320</strong></div></article>
+          </div>
+          <div class="demo-footer"><span>Curated for modern living</span><b>Shop the collection ↗</b></div>
+        </div>
+      </section>
+
+      <section class="direction" id="aurora" aria-labelledby="aurora-title">
+        <div class="direction-info">
+          <span class="direction-number">DIRECTION 06</span>
+          <h2 id="aurora-title">Aurora</h2>
+          <p>Atmospheric gradients inspired by northern lights, balanced with clean surfaces and soft, luminous color.</p>
+          <a class="direction-link" href="#top">Back to style links ↑</a>
+        </div>
+        <div class="demo demo--aurora">
+          <div class="demo-top"><span class="demo-brand">shoplite</span><div class="demo-links"><span>Shop</span><span>Inspiration</span><span>Bag (0)</span></div><button class="demo-action">Explore now</button></div>
+          <div class="demo-hero"><div><p class="demo-kicker">A brighter kind of everyday</p><h3 class="demo-title">Find your<br>flow state.</h3><p class="demo-description">Beautifully useful technology for your next big idea.</p><span class="demo-cta">See what’s possible</span></div><div class="art-stage"><div class="product-shape"><div class="monitor"></div></div></div></div>
+          <div class="product-grid">
+            <article class="product"><div class="product-art"><div class="product-shape"><div class="keyboard"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div><p class="product-name">Studio Keyboard</p><div class="product-meta"><span>In stock</span><strong>$45</strong></div></article>
+            <article class="product"><div class="product-art"><div class="product-shape"><div class="mouse"></div></div></div><p class="product-name">Contour Mouse</p><div class="product-meta"><span>In stock</span><strong>$18</strong></div></article>
+            <article class="product"><div class="product-art"><div class="product-shape"><div class="monitor"></div></div></div><p class="product-name">Vista Display</p><div class="product-meta"><span>Low stock</span><strong>$320</strong></div></article>
+          </div>
+          <div class="demo-footer"><span>Bright ideas start here</span><b>Find your new favorite ↗</b></div>
+        </div>
+      </section>
+
+      <section class="direction" id="retro" aria-labelledby="retro-title">
+        <div class="direction-info">
+          <span class="direction-number">DIRECTION 07</span>
+          <h2 id="retro-title">Retro</h2>
+          <p>Warm analog nostalgia: paper tones, vintage typography, tactile borders, and a subtle printed texture.</p>
+          <a class="direction-link" href="#top">Back to style links ↑</a>
+        </div>
+        <div class="demo demo--retro">
+          <div class="demo-top"><span class="demo-brand">ShopLite Supply Co.</span><div class="demo-links"><span>Catalog</span><span>Since 2024</span><span>Bag (0)</span></div><button class="demo-action">Browse catalog</button></div>
+          <div class="demo-hero"><div><p class="demo-kicker">The modern desk · est. today</p><h3 class="demo-title">Good gear.<br>Good old days.</h3><p class="demo-description">Reliable everyday tools with a little old-school character.</p><span class="demo-cta">Browse the catalog</span></div><div class="art-stage"><div class="product-shape"><div class="monitor"></div></div></div></div>
+          <div class="product-grid">
+            <article class="product"><div class="product-art"><div class="product-shape"><div class="keyboard"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div><p class="product-name">Typewriter Keys</p><div class="product-meta"><span>In stock</span><strong>$45</strong></div></article>
+            <article class="product"><div class="product-art"><div class="product-shape"><div class="mouse"></div></div></div><p class="product-name">Trackball No. 2</p><div class="product-meta"><span>In stock</span><strong>$18</strong></div></article>
+            <article class="product"><div class="product-art"><div class="product-shape"><div class="monitor"></div></div></div><p class="product-name">Picture Window</p><div class="product-meta"><span>Low stock</span><strong>$320</strong></div></article>
+          </div>
+          <div class="demo-footer"><span>Selected with care · shipped with joy</span><b>See the whole catalog ↗</b></div>
+        </div>
+      </section>
+    </div>
+    <footer class="page-end">These are static visual concepts, not live storefront functionality. <a href="#top">Return to the style selector ↑</a></footer>
+  </main>
+</body>
+</html>

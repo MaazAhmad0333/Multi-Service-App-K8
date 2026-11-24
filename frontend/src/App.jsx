@@ -20,7 +20,7 @@ function StatusBar() {
   }, []);
 
   return (
-    <div className="status-bar">
+    <div className="status-bar" role="group" aria-label="Service status">
       {SERVICES.map((s) => (
         <span key={s} className={status[s] === undefined ? 'pending' : status[s] ? 'up' : 'down'}>
           {s}
@@ -73,12 +73,12 @@ function OrderForm({ products, onOrdered }) {
     <section>
       <h2>Place an order</h2>
       <form onSubmit={submit}>
-        <select value={productId} onChange={(e) => setProductId(e.target.value)}>
+        <select aria-label="Product" value={productId} onChange={(e) => setProductId(e.target.value)}>
           {products.map((p) => (
             <option key={p.id} value={p.id}>{p.name}</option>
           ))}
         </select>
-        <input type="number" min="1" value={quantity} onChange={(e) => setQuantity(e.target.value)} />
+        <input aria-label="Quantity" type="number" min="1" value={quantity} onChange={(e) => setQuantity(e.target.value)} />
         <button type="submit" disabled={products.length === 0}>Order</button>
       </form>
       {message && <p>{message}</p>}
@@ -141,8 +141,11 @@ export default function App() {
 
   return (
     <main>
-      <header>
-        <h1>ShopLite</h1>
+      <header className="store-header">
+        <div className="brand-copy">
+          <p className="eyebrow">Everyday tech, thoughtfully picked</p>
+          <h1>ShopLite</h1>
+        </div>
         <StatusBar />
       </header>
       {error && <p className="error">{error}</p>}
