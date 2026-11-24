@@ -7,7 +7,7 @@ if (( EUID != 0 )); then
 fi
 
 APP_DOMAIN="${APP_DOMAIN:-shoplite.mohsintalha.com}"
-CERTBOT_EMAIL="${CERTBOT_EMAIL:?Set CERTBOT_EMAIL to an address for Let's Encrypt notices.}"
+CERTBOT_EMAIL="${CERTBOT_EMAIL:?Set CERTBOT_EMAIL to an address for certificate notices.}"
 
 if [[ ! "$APP_DOMAIN" =~ ^[A-Za-z0-9.-]+$ ]]; then
   echo "ERROR: APP_DOMAIN must be a hostname without a scheme or path." >&2
@@ -29,10 +29,12 @@ restore_frontend_on_failure() {
 trap restore_frontend_on_failure EXIT
 
 if ! systemctl is-active --quiet nginx; then
-  if docker inspect frontend >/dev/null 2>&1 &&
-    [[ "$(docker inspect --format '{{.State.Running}}' frontend)" == true ]]; then
-    docker stop frontend >/dev/null
-    FRONTEND_WAS_RUNNING=true
+  if docker inspect frontend >/dev/null 2>&1; then
+    FRONTEND_STATUS="$(docker inspect --format '{{.State.Running}}' frontend)"
+    if [[ "$FRONTEND_STATUS" == true ]]; then
+      docker stop frontend >/dev/null
+      FRONTEND_WAS_RUNNING=true
+    fi
   fi
 fi
 
