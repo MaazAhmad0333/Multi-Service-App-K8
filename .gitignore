@@ -4,3 +4,4 @@ target/
 *.jar
 *.class
 .DS_Store
+Task/
